@@ -1,0 +1,42 @@
+name: Publish verified dashboard
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: startsWith(github.event.release.tag_name, 'snapshot-')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Unpack verified dashboard bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SNAPSHOT_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release download "$SNAPSHOT_TAG" --repo "$GITHUB_REPOSITORY" --pattern nisar-dashboard.tar.gz --dir "$RUNNER_TEMP"
+          mkdir site
+          tar -xzf "$RUNNER_TEMP/nisar-dashboard.tar.gz" -C site
+          test -s site/index.html
+          test -s site/data/registry.json
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
