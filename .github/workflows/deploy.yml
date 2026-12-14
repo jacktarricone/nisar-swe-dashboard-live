@@ -1,8 +1,12 @@
 name: Publish verified dashboard
 
 on:
-  release:
-    types: [published]
+  workflow_dispatch:
+    inputs:
+      snapshot_tag:
+        description: Published snapshot release tag
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -15,7 +19,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: startsWith(github.event.release.tag_name, 'snapshot-')
+    if: startsWith(inputs.snapshot_tag, 'snapshot-')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -26,7 +30,7 @@ jobs:
       - name: Unpack verified dashboard bundle
         env:
           GH_TOKEN: ${{ github.token }}
-          SNAPSHOT_TAG: ${{ github.event.release.tag_name }}
+          SNAPSHOT_TAG: ${{ inputs.snapshot_tag }}
         run: |
           gh release download "$SNAPSHOT_TAG" --repo "$GITHUB_REPOSITORY" --pattern nisar-dashboard.tar.gz --dir "$RUNNER_TEMP"
           mkdir site
